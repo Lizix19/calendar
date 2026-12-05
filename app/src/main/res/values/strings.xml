@@ -16,4 +16,9 @@
     <string name="error_title_empty">Введите название задачи</string>
     <string name="error_date_invalid">Выберите корректную дату</string>
     <string name="task_saved">Задача сохранена</string>
+    <string name="delete_dialog_title">Удалить задачу?</string>
+    <string name="delete_dialog_message">Задача «%1$s» будет удалена без возможности восстановления.</string>
+    <string name="delete_confirm">Удалить</string>
+    <string name="delete_cancel">Отмена</string>
+    <string name="task_deleted">Задача удалена</string>
 </resources>
