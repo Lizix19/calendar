@@ -6,6 +6,11 @@ class TaskRepository(private val taskDao: TaskDao) {
 
     val allTasks: Flow<List<Task>> = taskDao.observeAllTasks()
 
+    fun observeTasksByDate(date: String): Flow<List<Task>> = taskDao.observeTasksByDate(date)
+
+    fun observeTaskCounts(startDate: String, endDate: String): Flow<List<DateTaskCount>> =
+        taskDao.observeTaskCounts(startDate, endDate)
+
     suspend fun getAllTasks(): List<Task> = taskDao.getAllTasks()
 
     suspend fun getTaskById(id: Int): Task? = taskDao.getTaskById(id)

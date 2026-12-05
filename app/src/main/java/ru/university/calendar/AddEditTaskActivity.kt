@@ -26,6 +26,7 @@ class AddEditTaskActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TASK_ID = "TASK_ID"
+        const val EXTRA_DATE = "TASK_DATE"
         private const val NO_TASK = -1
     }
 
@@ -86,7 +87,12 @@ class AddEditTaskActivity : AppCompatActivity() {
             if (isEditMode) {
                 loadTask()
             } else {
-                dateInput.setText(DateConverter.formatForUi(LocalDate.now()))
+                // Если форму открыли из календаря, подставляем выбранный там день
+                val presetDate = intent.getStringExtra(EXTRA_DATE)
+                dateInput.setText(
+                    if (presetDate != null) DateConverter.isoToUi(presetDate)
+                    else DateConverter.formatForUi(LocalDate.now())
+                )
             }
         }
     }

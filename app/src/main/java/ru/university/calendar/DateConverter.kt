@@ -1,12 +1,17 @@
 package ru.university.calendar
 
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.util.Locale
 
 object DateConverter {
 
     private val uiFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+    private val monthFormatter: DateTimeFormatter =
+        DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag("ru"))
 
     // LocalDate -> "05.12.2026" (для показа пользователю)
     fun formatForUi(date: LocalDate): String = date.format(uiFormatter)
@@ -30,4 +35,8 @@ object DateConverter {
 
     // "05.12.2026" -> "2026-12-05" (для сохранения в базу), а при ошибке null
     fun uiToIso(text: String): String? = parseUi(text)?.toString()
+
+    // YearMonth(2026, 12) -> "Декабрь 2026" (заголовок календаря)
+    fun monthTitle(month: YearMonth): String =
+        month.format(monthFormatter).replaceFirstChar { it.uppercase() }
 }

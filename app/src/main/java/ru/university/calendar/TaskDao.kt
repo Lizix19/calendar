@@ -31,4 +31,15 @@ interface TaskDao {
 
     @Query("SELECT * FROM tasks WHERE date = :date ORDER BY time ASC")
     suspend fun getTasksByDate(date: String): List<Task>
+
+    // Задачи одного дня, обновляются автоматически
+    @Query("SELECT * FROM tasks WHERE date = :date ORDER BY time ASC")
+    fun observeTasksByDate(date: String): Flow<List<Task>>
+
+    // Сколько задач на каждый день отрезка (границы включаются), только для дней, где они есть
+    @Query(
+        "SELECT date, COUNT(*) AS taskCount FROM tasks " +
+                "WHERE date BETWEEN :startDate AND :endDate GROUP BY date"
+    )
+    fun observeTaskCounts(startDate: String, endDate: String): Flow<List<DateTaskCount>>
 }

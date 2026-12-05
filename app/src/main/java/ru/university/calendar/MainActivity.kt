@@ -3,6 +3,7 @@ package ru.university.calendar
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -13,11 +14,22 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import java.time.LocalDate
+import java.time.YearMonth
 
 class MainActivity : AppCompatActivity() {
 
     private val tag = "Lifecycle"
-    private lateinit var adapter: TaskAdapter
+
+    private lateinit var taskAdapter: TaskAdapter
+    private lateinit var calendarAdapter: CalendarAdapter
+    private lateinit var monthTitle: TextView
+    private lateinit var selectedDateLabel: TextView
+
+    // Последние известные значения: из них собирается сетка календаря
+    private var visibleMonth: YearMonth = YearMonth.now()
+    private var selectedDate: LocalDate = LocalDate.now()
+    private var taskCounts: Map<String, Int> = emptyMap()
 
     private val viewModel: TaskViewModel by viewModels {
         TaskViewModelFactory(TaskRepository(AppDatabase.getDatabase(this).taskDao()))
@@ -33,29 +45,71 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
+        monthTitle = findViewById(R.id.monthTitle)
+        selectedDateLabel = findViewById(R.id.selectedDateLabel)
+
+        setupCalendar()
+        setupTaskList()
+
+        val addTaskFab = findViewById<FloatingActionButton>(R.id.addTaskFab)
+        addTaskFab.setOnClickListener {
+            // Кнопка «+»: новая задача сразу на выбранный в календаре день
+            val intent = Intent(this, AddEditTaskActivity::class.java)
+            intent.putExtra(AddEditTaskActivity.EXTRA_DATE, selectedDate.toString())
+            startActivity(intent)
+        }
+
+        Log.d(tag, "onCreate")
+    }
+
+    private fun setupCalendar() {
+        calendarAdapter = CalendarAdapter { date -> viewModel.selectDate(date) }
+        findViewById<RecyclerView>(R.id.calendarRecyclerView).adapter = calendarAdapter
+
+        findViewById<TextView>(R.id.prevMonthButton).setOnClickListener {
+            viewModel.showPreviousMonth()
+        }
+        findViewById<TextView>(R.id.nextMonthButton).setOnClickListener {
+            viewModel.showNextMonth()
+        }
+
+        viewModel.visibleMonth.observe(this) { month ->
+            visibleMonth = month
+            renderCalendar()
+        }
+        viewModel.selectedDate.observe(this) { date ->
+            selectedDate = date
+            selectedDateLabel.text =
+                getString(R.string.tasks_for_date, DateConverter.formatForUi(date))
+            renderCalendar()
+        }
+        viewModel.taskCountsForVisibleMonth.observe(this) { counts ->
+            taskCounts = counts
+            renderCalendar()
+        }
+    }
+
+    private fun renderCalendar() {
+        monthTitle.text = DateConverter.monthTitle(visibleMonth)
+        calendarAdapter.submitDays(buildMonthDays(visibleMonth, selectedDate, taskCounts))
+    }
+
+    private fun setupTaskList() {
         val recyclerView: RecyclerView = findViewById(R.id.tasksRecyclerView)
-        adapter = TaskAdapter(emptyList()) { task ->
-            // Клик по карточке: открываем ту же форму, но с id задачи (режим редактирования)
+        taskAdapter = TaskAdapter(emptyList()) { task ->
+            // Клик по карточке: открываем форму в режиме редактирования
             val intent = Intent(this, AddEditTaskActivity::class.java)
             intent.putExtra(AddEditTaskActivity.EXTRA_TASK_ID, task.id)
             startActivity(intent)
         }
-        recyclerView.adapter = adapter
+        recyclerView.adapter = taskAdapter
 
         setupSwipeToDelete(recyclerView)
 
-        viewModel.tasks.observe(this) { tasks ->
-            adapter.updateTasks(tasks)
-            Log.d("TaskViewModel", "Список обновлён, задач: ${tasks.size}")
+        viewModel.tasksForSelectedDate.observe(this) { tasks ->
+            taskAdapter.updateTasks(tasks)
+            Log.d("TaskViewModel", "Задач на выбранный день: ${tasks.size}")
         }
-
-        val addTaskFab = findViewById<FloatingActionButton>(R.id.addTaskFab)
-        addTaskFab.setOnClickListener {
-            // Кнопка «+»: форма без id (режим создания)
-            startActivity(Intent(this, AddEditTaskActivity::class.java))
-        }
-
-        Log.d(tag, "onCreate")
     }
 
     private fun setupSwipeToDelete(list: RecyclerView) {
@@ -63,7 +117,6 @@ class MainActivity : AppCompatActivity() {
             0,
             ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
         ) {
-            // Перетаскивание карточек нам не нужно
             override fun onMove(
                 rv: RecyclerView,
                 viewHolder: RecyclerView.ViewHolder,
@@ -81,7 +134,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete(position: Int) {
-        val task = adapter.getTaskAt(position)
+        val task = taskAdapter.getTaskAt(position)
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.delete_dialog_title)
             .setMessage(getString(R.string.delete_dialog_message, task.title))
@@ -90,12 +143,10 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.task_deleted, Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(R.string.delete_cancel) { _, _ ->
-                // Отказ: возвращаем смахнутую карточку на место
-                adapter.notifyItemChanged(position)
+                taskAdapter.notifyItemChanged(position)
             }
             .setOnCancelListener {
-                // Диалог закрыли кнопкой «Назад» или нажатием мимо: тоже возвращаем карточку
-                adapter.notifyItemChanged(position)
+                taskAdapter.notifyItemChanged(position)
             }
             .show()
     }

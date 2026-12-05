@@ -21,4 +21,16 @@
     <string name="delete_confirm">Удалить</string>
     <string name="delete_cancel">Отмена</string>
     <string name="task_deleted">Задача удалена</string>
+    <string name="prev_month">Предыдущий месяц</string>
+    <string name="next_month">Следующий месяц</string>
+    <string name="arrow_prev">‹</string>
+    <string name="arrow_next">›</string>
+    <string name="weekday_mon">Пн</string>
+    <string name="weekday_tue">Вт</string>
+    <string name="weekday_wed">Ср</string>
+    <string name="weekday_thu">Чт</string>
+    <string name="weekday_fri">Пт</string>
+    <string name="weekday_sat">Сб</string>
+    <string name="weekday_sun">Вс</string>
+    <string name="tasks_for_date">Задачи на %1$s</string>
 </resources>
