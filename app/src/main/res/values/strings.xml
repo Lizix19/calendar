@@ -5,4 +5,15 @@
     <string name="task_2">Сдать лабораторную работу</string>
     <string name="task_3">Подготовиться к поездке в Питер</string>
     <string name="task_4">Сходить на йогу</string>
+    <string name="add_task_title">Новая задача</string>
+    <string name="edit_task_title">Редактирование задачи</string>
+    <string name="hint_title">Название</string>
+    <string name="hint_description">Описание</string>
+    <string name="hint_date">Дата</string>
+    <string name="hint_time">Время (необязательно)</string>
+    <string name="done_label">Выполнена</string>
+    <string name="button_save">Сохранить</string>
+    <string name="error_title_empty">Введите название задачи</string>
+    <string name="error_date_invalid">Выберите корректную дату</string>
+    <string name="task_saved">Задача сохранена</string>
 </resources>

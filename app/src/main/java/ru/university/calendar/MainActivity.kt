@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class MainActivity : AppCompatActivity() {
 
@@ -31,8 +32,9 @@ class MainActivity : AppCompatActivity() {
 
         val recyclerView: RecyclerView = findViewById(R.id.tasksRecyclerView)
         adapter = TaskAdapter(emptyList()) { task ->
-            val intent = Intent(this, TaskDetailActivity::class.java)
-            intent.putExtra("TASK_ID", task.id)
+            // Клик по карточке: открываем ту же форму, но с id задачи (режим редактирования)
+            val intent = Intent(this, AddEditTaskActivity::class.java)
+            intent.putExtra(AddEditTaskActivity.EXTRA_TASK_ID, task.id)
             startActivity(intent)
         }
         recyclerView.adapter = adapter
@@ -42,18 +44,10 @@ class MainActivity : AppCompatActivity() {
             Log.d("TaskViewModel", "Список обновлён, задач: ${tasks.size}")
         }
 
-        val addTaskFab = findViewById<com.google.android.material.floatingactionbutton.FloatingActionButton>(R.id.addTaskFab)
+        val addTaskFab = findViewById<FloatingActionButton>(R.id.addTaskFab)
         addTaskFab.setOnClickListener {
-            val intent = Intent(this, AddTaskActivity::class.java)
-            startActivity(intent)
-        }
-
-        val testAddButton = findViewById<android.widget.Button>(R.id.testAddButton)
-        testAddButton.setOnClickListener {
-            viewModel.addTask(
-                Task(title = "Проверочная задача", description = "Добавлена для проверки Room", date = "13.10.2026")
-            )
-            Log.d("RoomTest", "Вызван viewModel.addTask() — проверка вставки в базу")
+            // Кнопка «+»: форма без id (режим создания)
+            startActivity(Intent(this, AddEditTaskActivity::class.java))
         }
 
         Log.d(tag, "onCreate")
