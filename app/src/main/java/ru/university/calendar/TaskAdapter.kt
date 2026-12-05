@@ -26,7 +26,10 @@ class TaskAdapter(
     override fun onBindViewHolder(holder: TaskViewHolder, position: Int) {
         val task = tasks[position]
         holder.title.text = task.title
-        holder.date.text = task.date
+
+        val dateText = DateConverter.isoToUi(task.date)
+        holder.date.text = if (task.time.isBlank()) dateText else "$dateText, ${task.time}"
+
         holder.status.text = if (task.isDone) "✓" else "○"
         holder.itemView.setOnClickListener {
             onTaskClick(task)
@@ -34,6 +37,8 @@ class TaskAdapter(
     }
 
     override fun getItemCount(): Int = tasks.size
+
+    fun getTaskAt(position: Int): Task = tasks[position]
 
     fun updateTasks(newTasks: List<Task>) {
         tasks = newTasks

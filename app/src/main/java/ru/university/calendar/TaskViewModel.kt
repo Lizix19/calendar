@@ -1,44 +1,28 @@
 package ru.university.calendar
 
 import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class TaskViewModel(private val repository: TaskRepository) : ViewModel() {
 
-    private val _tasks = MutableLiveData<List<Task>>()
-    val tasks: LiveData<List<Task>> = _tasks
+    // Поток из базы превращаем в LiveData: экран подписывается через observe, как и раньше
+    val tasks: LiveData<List<Task>> = repository.allTasks.asLiveData()
 
-    init {
-        loadTasks()
+    fun addTask(task: Task): Job = viewModelScope.launch {
+        repository.addTask(task)
     }
 
-    fun loadTasks() {
-        viewModelScope.launch {
-            _tasks.value = repository.getAllTasks()
-        }
+    fun updateTask(task: Task): Job = viewModelScope.launch {
+        repository.updateTask(task)
     }
 
-    fun addTask(task: Task) {
-        viewModelScope.launch {
-            repository.addTask(task)
-            loadTasks()
-        }
+    fun deleteTask(task: Task): Job = viewModelScope.launch {
+        repository.deleteTask(task)
     }
 
-    fun updateTask(task: Task) {
-        viewModelScope.launch {
-            repository.updateTask(task)
-            loadTasks()
-        }
-    }
-
-    fun deleteTask(task: Task) {
-        viewModelScope.launch {
-            repository.deleteTask(task)
-            loadTasks()
-        }
-    }
+    suspend fun getTaskById(id: Int): Task? = repository.getTaskById(id)
 }

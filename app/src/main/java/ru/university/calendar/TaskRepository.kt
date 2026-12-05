@@ -1,15 +1,16 @@
 package ru.university.calendar
 
+import kotlinx.coroutines.flow.Flow
+
 class TaskRepository(private val taskDao: TaskDao) {
 
-    suspend fun getAllTasks(): List<Task> {
-        return taskDao.getAllTasks()
+    val allTasks: Flow<List<Task>> = taskDao.observeAllTasks()
 
-    }
+    suspend fun getAllTasks(): List<Task> = taskDao.getAllTasks()
 
-    suspend fun getTasksByDate(date: String): List<Task> {
-        return taskDao.getTasksByDate(date)
-    }
+    suspend fun getTaskById(id: Int): Task? = taskDao.getTaskById(id)
+
+    suspend fun getTasksByDate(date: String): List<Task> = taskDao.getTasksByDate(date)
 
     suspend fun addTask(task: Task) {
         taskDao.insertTask(task)
