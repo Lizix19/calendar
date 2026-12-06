@@ -33,4 +33,8 @@
     <string name="weekday_sat">Сб</string>
     <string name="weekday_sun">Вс</string>
     <string name="tasks_for_date">Задачи на %1$s</string>
+    <string name="channel_name">Напоминания о задачах</string>
+    <string name="channel_description">Уведомления в назначенное время задачи</string>
+    <string name="reminder_text">Пора выполнить задачу</string>
+    <string name="notification_permission_denied">Без разрешения напоминания не появятся</string>
 </resources>
