@@ -37,4 +37,18 @@
     <string name="channel_description">Уведомления в назначенное время задачи</string>
     <string name="reminder_text">Пора выполнить задачу</string>
     <string name="notification_permission_denied">Без разрешения напоминания не появятся</string>
+    <string name="settings_title">Настройки</string>
+    <string name="dark_theme">Тёмная тема</string>
+    <string name="settings_button_desc">Настройки</string>
+    <string name="icon_settings">⚙</string>
+    <string name="search_hint">Поиск по названию</string>
+    <string name="sort_button_desc">Сортировка</string>
+    <string name="icon_sort">⇅</string>
+    <string name="empty_day">На этот день задач нет</string>
+    <string name="empty_search">Ничего не найдено</string>
+    <string name="search_results">Результаты поиска</string>
+    <string name="sort_dialog_title">Сортировка</string>
+    <string name="sort_by_date">По дате и времени</string>
+    <string name="sort_by_title">По алфавиту</string>
+    <string name="sort_undone_first">Сначала невыполненные</string>
 </resources>

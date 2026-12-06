@@ -6,12 +6,14 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -30,11 +32,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var calendarAdapter: CalendarAdapter
     private lateinit var monthTitle: TextView
     private lateinit var selectedDateLabel: TextView
+    private lateinit var emptyView: TextView
 
-    // Последние известные значения: из них собирается сетка календаря
+    // Последние известные значения: из них собирается сетка календаря и подпись
     private var visibleMonth: YearMonth = YearMonth.now()
     private var selectedDate: LocalDate = LocalDate.now()
     private var taskCounts: Map<String, Int> = emptyMap()
+    private var searchQuery: String = ""
 
     private val viewModel: TaskViewModel by viewModels {
         TaskViewModelFactory(TaskRepository(AppDatabase.getDatabase(this).taskDao()))
@@ -61,9 +65,16 @@ class MainActivity : AppCompatActivity() {
 
         monthTitle = findViewById(R.id.monthTitle)
         selectedDateLabel = findViewById(R.id.selectedDateLabel)
+        emptyView = findViewById(R.id.emptyView)
+
+        // Сохранённый режим сортировки передаём во ViewModel
+        viewModel.setSortMode(SettingsManager.getSortMode(this))
 
         setupCalendar()
         setupTaskList()
+        setupSearch()
+
+        findViewById<TextView>(R.id.sortButton).setOnClickListener { showSortDialog() }
 
         val addTaskFab = findViewById<FloatingActionButton>(R.id.addTaskFab)
         addTaskFab.setOnClickListener {
@@ -74,6 +85,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         requestNotificationPermission()
+
+        findViewById<TextView>(R.id.settingsButton).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
 
         Log.d(tag, "onCreate")
     }
@@ -105,8 +120,7 @@ class MainActivity : AppCompatActivity() {
         }
         viewModel.selectedDate.observe(this) { date ->
             selectedDate = date
-            selectedDateLabel.text =
-                getString(R.string.tasks_for_date, DateConverter.formatForUi(date))
+            renderLabel()
             renderCalendar()
         }
         viewModel.taskCountsForVisibleMonth.observe(this) { counts ->
@@ -118,6 +132,53 @@ class MainActivity : AppCompatActivity() {
     private fun renderCalendar() {
         monthTitle.text = DateConverter.monthTitle(visibleMonth)
         calendarAdapter.submitDays(buildMonthDays(visibleMonth, selectedDate, taskCounts))
+    }
+
+    // Подпись над списком: день или «Результаты поиска»
+    private fun renderLabel() {
+        selectedDateLabel.text = if (searchQuery.isEmpty()) {
+            getString(R.string.tasks_for_date, DateConverter.formatForUi(selectedDate))
+        } else {
+            getString(R.string.search_results)
+        }
+    }
+
+    private fun setupSearch() {
+        val searchView = findViewById<SearchView>(R.id.searchView)
+        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean = false
+
+            // Вызывается при каждом изменении текста: фильтруем в реальном времени
+            override fun onQueryTextChange(newText: String?): Boolean {
+                viewModel.setSearchQuery(newText.orEmpty())
+                return true
+            }
+        })
+
+        viewModel.searchQuery.observe(this) { query ->
+            searchQuery = query
+            renderLabel()
+        }
+    }
+
+    private fun showSortDialog() {
+        val modes = SortMode.values()
+        val titles = arrayOf(
+            getString(R.string.sort_by_date),
+            getString(R.string.sort_by_title),
+            getString(R.string.sort_undone_first)
+        )
+        val current = modes.indexOf(SettingsManager.getSortMode(this))
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.sort_dialog_title)
+            .setSingleChoiceItems(titles, current) { dialog, which ->
+                SettingsManager.setSortMode(this, modes[which])
+                viewModel.setSortMode(modes[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.delete_cancel, null)
+            .show()
     }
 
     private fun setupTaskList() {
@@ -132,9 +193,18 @@ class MainActivity : AppCompatActivity() {
 
         setupSwipeToDelete(recyclerView)
 
-        viewModel.tasksForSelectedDate.observe(this) { tasks ->
+        viewModel.visibleTasks.observe(this) { tasks ->
             taskAdapter.updateTasks(tasks)
-            Log.d("TaskViewModel", "Задач на выбранный день: ${tasks.size}")
+
+            // Пустое состояние: вместо пустого экрана объясняем, почему списка нет
+            if (tasks.isEmpty()) {
+                val searching = viewModel.searchQuery.value.orEmpty().isNotEmpty()
+                emptyView.setText(if (searching) R.string.empty_search else R.string.empty_day)
+                emptyView.visibility = View.VISIBLE
+            } else {
+                emptyView.visibility = View.GONE
+            }
+            Log.d("TaskViewModel", "Задач в списке: ${tasks.size}")
         }
     }
 
